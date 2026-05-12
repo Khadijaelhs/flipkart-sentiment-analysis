@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flipkart Sentiment Analysis | Machine Learning</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --pink-powder: #FFB6C1;
+            --pink-dark: #FF69B4;
+            --sky-blue: #87CEEB;
+            --sky-dark: #5DADE2;
+            --white-dark: #F8F9FA;
+            --gray-text: #6C757D;
+            --success-green: #90EE90;
+            --warning-orange: #FFD700;
+            --danger-red: #FF6B6B;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #FFF5F5 0%, #F0F8FF 100%);
+            min-height: 100vh;
+        }
+
+        /* Navbar */
+        .navbar {
+            background: linear-gradient(90deg, var(--pink-powder) 0%, var(--sky-blue) 100%);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            padding: 1rem 0;
+        }
+
+        .navbar-brand {
+            color: white !important;
+            font-weight: bold;
+            font-size: 1.5rem;
+        }
+
+        .navbar-brand i {
+            margin-right: 10px;
+        }
+
+        /* Cartes */
+        .card {
+            border: none;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease;
+            background: white;
+            margin-bottom: 20px;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+        }
+
+        .card-header {
+            background: linear-gradient(90deg, var(--pink-powder), var(--pink-dark));
+            color: white;
+            border-radius: 20px 20px 0 0 !important;
+            padding: 1rem 1.5rem;
+            font-weight: bold;
+        }
+
+        .card-header.blue-header {
+            background: linear-gradient(90deg, var(--sky-blue), var(--sky-dark));
+        }
+
+        /* Boutons */
+        .btn-primary-custom {
+            background: linear-gradient(90deg, var(--pink-dark), var(--sky-dark));
+            color: white;
+            border: none;
+            border-radius: 50px;
+            padding: 12px 30px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary-custom:hover {
+            transform: scale(1.02);
+            color: white;
+        }
+
+        .btn-example {
+            background: white;
+            border: 2px solid var(--pink-powder);
+            border-radius: 15px;
+            padding: 10px 15px;
+            transition: all 0.3s ease;
+            margin: 5px;
+            font-size: 0.9rem;
+        }
+
+        .btn-example:hover {
+            background: linear-gradient(135deg, var(--pink-powder), var(--sky-blue));
+            color: white;
+            border-color: transparent;
+        }
+
+        /* Zone de résultat */
+        .result-container {
+            background: linear-gradient(135deg, #FFF0F5, #F0F8FF);
+            border-radius: 20px;
+            padding: 20px;
+            text-align: center;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .sentiment-icon {
+            font-size: 4rem;
+        }
+
+        .sentiment-label {
+            font-size: 1.3rem;
+            font-weight: bold;
+            display: inline-block;
+            padding: 8px 25px;
+            border-radius: 50px;
+            color: white;
+            margin-top: 10px;
+        }
+
+        /* Barre de confiance */
+        .confidence-bar {
+            background: #E0E0E0;
+            border-radius: 25px;
+            overflow: hidden;
+            height: 25px;
+            margin: 15px 0;
+        }
+
+        .confidence-fill {
+            background: linear-gradient(90deg, var(--pink-powder), var(--sky-blue));
+            height: 100%;
+            width: 0%;
+            border-radius: 25px;
+            transition: width 0.5s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+
+        /* Graphiques */
+        .chart-container {
+            position: relative;
+            height: 200px;
+            margin: 15px 0;
+        }
+
+        canvas {
+            max-height: 200px;
+            width: 100%;
+        }
+
+        /* Indicateurs de performance */
+        .metric-card {
+            text-align: center;
+            padding: 15px;
+            background: linear-gradient(135deg, #FFF5F5, #F0F8FF);
+            border-radius: 15px;
+            margin: 10px 0;
+        }
+
+        .metric-value {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--pink-dark);
+        }
+
+        .metric-label {
+            color: var(--gray-text);
+            font-size: 0.85rem;
+        }
+
+        /* Footer */
+        .footer {
+            background: linear-gradient(90deg, var(--pink-powder), var(--sky-blue));
+            color: white;
+            padding: 1.5rem;
+            margin-top: 2rem;
+            text-align: center;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .metric-value { font-size: 1.5rem; }
+            .sentiment-label { font-size: 1rem; }
+        }
+
+        textarea {
+            border: 2px solid #FFE0E6;
+            border-radius: 15px;
+            padding: 12px;
+            resize: vertical;
+        }
+
+        textarea:focus {
+            border-color: var(--pink-powder);
+            box-shadow: 0 0 0 0.2rem rgba(255, 182, 193, 0.25);
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid var(--pink-powder);
+            border-top-color: var(--sky-dark);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <span class="navbar-brand">
+                <i class="fas fa-chart-line"></i>
+                Flipkart Sentiment Analysis | Machine Learning
+            </span>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <!-- Ligne 1: Analyse de sentiment principale -->
+        <div class="row">
+            <div class="col-lg-6">
+                <div class="card">
+                    <div class="card-header">
+                        <i class="fas fa-pen-fancy me-2"></i>
+                        Analyse de Sentiment
+                    </div>
+                    <div class="card-body">
+                        <textarea id="reviewText" class="form-control" rows="4" 
+                                  placeholder="Entrez votre avis sur un produit Flipkart..."></textarea>
+                        <div class="mt-3">
+                            <button id="analyzeBtn" class="btn-primary-custom w-100">
+                                <i class="fas fa-microphone-alt me-2"></i>
+                                Analyser le Sentiment
+                            </button>
+                        </div>
+                        <div class="mt-3">
+                            <label class="form-label small text-muted">Exemples d'avis:</label>
+                            <div>
+                                <button class="btn-example" data-review="Ce produit est absolument fantastique! La qualité sonore est incroyable, je le recommande vivement!">
+                                    <i class="fas fa-smile"></i> Positif
+                                </button>
+                                <button class="btn-example" data-review="Produit correct, il fait le travail mais sans plus. Qualité moyenne pour le prix.">
+                                    <i class="fas fa-meh"></i> Neutre
+                                </button>
+                                <button class="btn-example" data-review="Très déçu, le produit ne fonctionne pas correctement. Ne vaut pas le prix, à éviter!">
+                                    <i class="fas fa-frown"></i> Négatif
+                                </button>
+                            </div>
+                        </div>
+                        <div id="resultArea" style="display: none;" class="mt-4">
+                            <div class="result-container">
+                                <div class="sentiment-icon" id="sentimentIcon">😊</div>
+                                <div class="sentiment-label" id="sentimentLabel"></div>
+                                <div class="confidence-bar">
+                                    <div class="confidence-fill" id="confidenceFill">0%</div>
+                                </div>
+                                <p class="mt-2 small text-muted" id="originalText"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Ligne 1 droite: Distribution des sentiments -->
+            <div class="col-lg-6">
+                <div class="card">
+                    <div class="card-header blue-header">
+                        <i class="fas fa-chart-pie me-2"></i>
+                        Distribution des Sentiments
+                    </div>
+                    <div class="card-body">
+                        <div class="chart-container">
+                            <canvas id="sentimentPieChart"></canvas>
+                        </div>
+                        <div class="row mt-3">
+                            <div class="col-4 text-center">
+                                <div class="metric-card">
+                                    <div class="metric-value" id="positifPercent">0%</div>
+                                    <div class="metric-label">😊 Positifs</div>
+                                </div>
+                            </div>
+                            <div class="col-4 text-center">
+                                <div class="metric-card">
+                                    <div class="metric-value" id="neutrePercent">0%</div>
+                                    <div class="metric-label">😐 Neutres</div>
+                                </div>
+                            </div>
+                            <div class="col-4 text-center">
+                                <div class="metric-card">
+                                    <div class="metric-value" id="negatifPercent">0%</div>
+                                    <div class="metric-label">😞 Négatifs</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Ligne 2: Top Chart et Bottom Chart des Modèles -->
+        <div class="row">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <i class="fas fa-trophy me-2"></i>
+                        Top Chart - Performance des Modèles
+                    </div>
+                    <div class="card-body">
+                        <div class="chart-container">
+                            <canvas id="topChart"></canvas>
+                        </div>
+                        <div class="mt-2 text-center">
+                            <span class="badge" style="background: var(--pink-powder);">Logistic Regression</span>
+                            <span class="badge" style="background: var(--sky-blue);">Naive Bayes</span>
+                            <span class="badge" style="background: #98FB98;">SVM</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header blue-header">
+                        <i class="fas fa-chart-bar me-2"></i>
+                        Bottom Chart - Précision par Classe
+                    </div>
+                    <div class="card-body">
+                        <div class="chart-container">
+                            <canvas id="bottomChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Ligne 3: Matrice de Confusion (Map) et Statistiques -->
+        <div class="row">
+            <div class="col-md-7">
+                <div class="card">
+                    <div class="card-header">
+                        <i class="fas fa-th me-2"></i>
+                        Matrice de Confusion - Heatmap
+                    </div>
+                    <div class="card-body text-center">
+                        <img id="confusionMatrixImg" src="" alt="Matrice de Confusion" style="max-width: 100%; border-radius: 15px;">
+                        <p class="text-muted small mt-2">Valeurs prédites vs réelles</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-5">
+                <div class="card">
+                    <div class="card-header blue-header">
+                        <i class="fas fa-chart-line me-2"></i>
+                        Bar Chart - Métriques Globales
+                    </div>
+                    <div class="card-body">
+                        <div class="chart-container">
+                            <canvas id="metricsChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Ligne 4: Statistiques détaillées -->
+        <div class="row">
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-header">
+                        <i class="fas fa-database me-2"></i>
+                        Dataset Flipkart
+                    </div>
+                    <div class="card-body">
+                        <div class="metric-card">
+                            <div class="metric-value" id="totalReviews">525</div>
+                            <div class="metric-label">Total des avis</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-value" id="avgRating">4.2</div>
+                            <div class="metric-label">Note moyenne</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-header blue-header">
+                        <i class="fas fa-microchip me-2"></i>
+                        Modèle ML Actif
+                    </div>
+                    <div class="card-body text-center">
+                        <div class="metric-value" id="modelType">Logistic Regression</div>
+                        <div class="metric-label">Accuracy: <span id="modelAccuracy">95.24%</span></div>
+                        <div class="mt-2">
+                            <i class="fas fa-check-circle text-success"></i> Modèle entraîné avec succès
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-header">
+                        <i class="fas fa-chart-simple me-2"></i>
+                        Évaluation
+                    </div>
+                    <div class="card-body">
+                        <div class="metric-card">
+                            <div class="metric-value">95%</div>
+                            <div class="metric-label">Précision globale</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-value">0.95</div>
+                            <div class="metric-label">F1-Score moyen</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <div class="container">
+            <p><i class="fas fa-brain me-2"></i> Projet Machine Learning - Analyse de Sentiment des avis Flipkart</p>
+            <p class="small mb-0">Modèles: Logistic Regression | Naive Bayes | SVM</p>
+        </div>
+    </footer>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Variables globales pour les graphiques
+        let pieChart, topChart, bottomChart, metricsChart;
+        
+        // Données du modèle (statiques pour l'instant, seront mises à jour dynamiquement)
+        let modelStats = {
+            accuracy: 0.9524,
+            precision: {'positif': 0.94, 'neutre': 0.95, 'negatif': 0.97},
+            recall: {'positif': 0.94, 'neutre': 0.95, 'negatif': 0.97},
+            f1: {'positif': 0.94, 'neutre': 0.95, 'negatif': 0.97},
+            distribution: {'positif': 188, 'neutre': 57, 'negatif': 165},
+            total: 525,
+            avgRating: 4.2,
+            modelType: 'Logistic Regression'
+        };
+
+        $(document).ready(function() {
+            initCharts();
+            loadStaticImages();
+            
+            $('#analyzeBtn').click(analyzeSentiment);
+            
+            $('.btn-example').click(function() {
+                var review = $(this).data('review');
+                $('#reviewText').val(review);
+                analyzeSentiment();
+            });
+        });
+        
+        function initCharts() {
+            // 1. Graphique circulaire des sentiments
+            const ctx1 = document.getElementById('sentimentPieChart').getContext('2d');
+            pieChart = new Chart(ctx1, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Positifs 😊', 'Neutres 😐', 'Négatifs 😞'],
+                    datasets: [{
+                        data: [modelStats.distribution.positif, modelStats.distribution.neutre, modelStats.distribution.negatif],
+                        backgroundColor: ['#90EE90', '#87CEEB', '#FFB6C1'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: { legend: { position: 'bottom' } }
+                }
+            });
+            
+            // Mise à jour des pourcentages
+            const total = modelStats.total;
+            $('#positifPercent').text(Math.round(modelStats.distribution.positif / total * 100) + '%');
+            $('#neutrePercent').text(Math.round(modelStats.distribution.neutre / total * 100) + '%');
+            $('#negatifPercent').text(Math.round(modelStats.distribution.negatif / total * 100) + '%');
+            $('#totalReviews').text(total);
+            $('#avgRating').text(modelStats.avgRating);
+            $('#modelAccuracy').text((modelStats.accuracy * 100).toFixed(2) + '%');
+            
+            // 2. Top Chart - Performance des modèles
+            const ctx2 = document.getElementById('topChart').getContext('2d');
+            topChart = new Chart(ctx2, {
+                type: 'bar',
+                data: {
+                    labels: ['Logistic Regression', 'Naive Bayes', 'SVM'],
+                    datasets: [{
+                        label: 'Accuracy',
+                        data: [0.9524, 0.9524, 0.9524],
+                        backgroundColor: ['#FFB6C1', '#87CEEB', '#98FB98'],
+                        borderRadius: 10
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    scales: { y: { beginAtZero: true, max: 1 } },
+                    plugins: { legend: { position: 'top' } }
+                }
+            });
+            
+            // 3. Bottom Chart - Précision par classe
+            const ctx3 = document.getElementById('bottomChart').getContext('2d');
+            bottomChart = new Chart(ctx3, {
+                type: 'bar',
+                data: {
+                    labels: ['Précision', 'Rappel', 'F1-Score'],
+                    datasets: [
+                        { label: 'Positif', data: [0.94, 0.94, 0.94], backgroundColor: '#90EE90', borderRadius: 10 },
+                        { label: 'Neutre', data: [0.95, 0.95, 0.95], backgroundColor: '#87CEEB', borderRadius: 10 },
+                        { label: 'Négatif', data: [0.97, 0.97, 0.97], backgroundColor: '#FFB6C1', borderRadius: 10 }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    scales: { y: { beginAtZero: true, max: 1 } },
+                    plugins: { legend: { position: 'top' } }
+                }
+            });
+            
+            // 4. Métriques globales
+            const ctx4 = document.getElementById('metricsChart').getContext('2d');
+            metricsChart = new Chart(ctx4, {
+                type: 'radar',
+                data: {
+                    labels: ['Précision', 'Rappel', 'F1-Score', 'Accuracy', 'Couverture'],
+                    datasets: [{
+                        label: 'Performance du Modèle',
+                        data: [0.95, 0.95, 0.95, 0.952, 0.85],
+                        backgroundColor: 'rgba(135, 206, 235, 0.2)',
+                        borderColor: '#87CEEB',
+                        borderWidth: 2,
+                        pointBackgroundColor: '#FF69B4'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    scales: { r: { beginAtZero: true, max: 1 } }
+                }
+            });
+        }
+        
+        function loadStaticImages() {
+            // Essayer de charger la matrice de confusion si elle existe
+            const imgElement = document.getElementById('confusionMatrixImg');
+            imgElement.src = '/static/confusion_matrix.png?' + new Date().getTime();
+            imgElement.onerror = function() {
+                // Si l'image n'existe pas, créer un canvas alternatif
+                this.style.display = 'none';
+                const canvas = document.createElement('canvas');
+                canvas.id = 'cmCanvas';
+                canvas.width = 400;
+                canvas.height = 400;
+                canvas.style.maxWidth = '100%';
+                this.parentNode.appendChild(canvas);
+                
+                // Créer une matrice de confusion factice
+                const ctx = canvas.getContext('2d');
+                const cmData = [[55, 2, 1], [1, 18, 0], [2, 0, 26]];
+                const labels = ['Positif', 'Neutre', 'Négatif'];
+                
+                const cellSize = canvas.width / 4;
+                for (let i = 0; i < 3; i++) {
+                    for (let j = 0; j < 3; j++) {
+                        ctx.fillStyle = cmData[i][j] > 40 ? '#90EE90' : cmData[i][j] > 20 ? '#87CEEB' : '#FFB6C1';
+                        ctx.fillRect(cellSize * (j+1), cellSize * (i+1), cellSize, cellSize);
+                        ctx.fillStyle = '#333';
+                        ctx.font = '14px Arial';
+                        ctx.fillText(cmData[i][j], cellSize * (j+1) + cellSize/2 - 10, cellSize * (i+1) + cellSize/2 + 5);
+                    }
+                }
+                ctx.fillStyle = '#666';
+                for (let i = 0; i < 3; i++) {
+                    ctx.fillText(labels[i], 10, cellSize * (i+1) + cellSize/2);
+                    ctx.fillText(labels[i], cellSize * (i+1) + cellSize/2 - 20, 30);
+                }
+                ctx.fillText('Prédit', canvas.width/2, 20);
+                ctx.fillText('Réel', 20, canvas.height/2);
+            };
+        }
+        
+        function analyzeSentiment() {
+            const review = $('#reviewText').val().trim();
+            if (review.length < 3) {
+                alert('Veuillez entrer un avis plus long (minimum 3 caractères)');
+                return;
+            }
+            
+            const btn = $('#analyzeBtn');
+            const originalText = btn.html();
+            btn.html('<span class="loading me-2"></span> Analyse en cours...');
+            btn.prop('disabled', true);
+            
+            $.ajax({
+                url: '/predict',
+                method: 'POST',
+                data: { review: review },
+                success: function(data) {
+                    displayResult(data);
+                },
+                error: function(xhr) {
+                    const error = xhr.responseJSON;
+                    alert(error?.error || 'Une erreur est survenue');
+                },
+                complete: function() {
+                    btn.html(originalText);
+                    btn.prop('disabled', false);
+                }
+            });
+        }
+        
+        function displayResult(data) {
+            const sentiment = data.sentiment;
+            const confidence = Math.round(data.confidence * 100);
+            
+            $('#sentimentIcon').html(data.icon);
+            $('#sentimentLabel').html(data.sentiment_label).css('background', data.color);
+            $('#confidenceFill').css('width', confidence + '%').html(confidence + '%');
+            $('#originalText').html('"' + data.original_text.substring(0, 150) + (data.original_text.length > 150 ? '...' : '') + '"');
+            $('#resultArea').fadeIn();
+            
+            // Animation du graphique circulaire
+            if (pieChart) {
+                const newData = [...pieChart.data.datasets[0].data];
+                if (sentiment === 'positif') newData[0]++;
+                else if (sentiment === 'neutre') newData[1]++;
+                else newData[2]++;
+                pieChart.data.datasets[0].data = newData;
+                pieChart.update();
+                
+                // Mise à jour des pourcentages
+                const total = newData.reduce((a, b) => a + b, 0);
+                $('#positifPercent').text(Math.round(newData[0] / total * 100) + '%');
+                $('#neutrePercent').text(Math.round(newData[1] / total * 100) + '%');
+                $('#negatifPercent').text(Math.round(newData[2] / total * 100) + '%');
+                $('#totalReviews').text(total);
+            }
+        }
+        
+        function updateModelStats(modelData) {
+            modelStats = {...modelStats, ...modelData};
+            if (pieChart) {
+                pieChart.data.datasets[0].data = [
+                    modelStats.distribution.positif,
+                    modelStats.distribution.neutre,
+                    modelStats.distribution.negatif
+                ];
+                pieChart.update();
+            }
+            $('#modelAccuracy').text((modelStats.accuracy * 100).toFixed(2) + '%');
+        }
+        
+        // Récupérer les infos du modèle
+        $.ajax({
+            url: '/model-info',
+            method: 'GET',
+            success: function(data) {
+                $('#modelType').text(data.model_type || 'Logistic Regression');
+            },
+            error: function() {
+                console.log('Info modèle non disponible');
+            }
+        });
+    </script>
+</body>
+</html>

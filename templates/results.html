@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}Résultats de l'Analyse{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card result-card">
+            <div class="card-header bg-gradient-pink">
+                <h4 class="mb-0">
+                    <i class="fas fa-chart-pie me-2"></i>
+                    Résultats de l'Analyse
+                </h4>
+            </div>
+            <div class="card-body text-center">
+                <div class="result-container">
+                    <div class="sentiment-icon" style="font-size: 5rem;">
+                        {{ sentiment_icon }}
+                    </div>
+                    <div class="sentiment-label mt-3" style="background: {{ sentiment_color }}; display: inline-block; padding: 10px 30px; border-radius: 50px; color: white;">
+                        {{ sentiment_label }}
+                    </div>
+                    <div class="mt-4">
+                        <div class="confidence-bar">
+                            <div class="confidence-fill" style="width: {{ confidence }}%; background: linear-gradient(90deg, #FFB6C1, #87CEEB);"></div>
+                        </div>
+                        <p class="mt-2">Confiance: {{ confidence }}%</p>
+                    </div>
+                    <div class="mt-4">
+                        <p><strong>Texte analysé:</strong></p>
+                        <div class="review-box">
+                            "{{ review_text }}"
+                        </div>
+                    </div>
+                    <div class="mt-4">
+                        <button class="btn btn-analyze" onclick="window.location.href='/'">
+                            <i class="fas fa-redo-alt me-2"></i>
+                            Nouvelle Analyse
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .result-card {
+        margin-top: 2rem;
+        animation: fadeInUp 0.6s ease;
+    }
+    
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    
+    .review-box {
+        background: #F8F9FA;
+        padding: 20px;
+        border-radius: 15px;
+        font-style: italic;
+        color: #555;
+        border-left: 4px solid #FFB6C1;
+    }
+    
+    .confidence-bar {
+        background: #E0E0E0;
+        border-radius: 25px;
+        overflow: hidden;
+        height: 30px;
+    }
+    
+    .confidence-fill {
+        height: 100%;
+        border-radius: 25px;
+        transition: width 1s ease;
+    }
+</style>
+{% endblock %}
